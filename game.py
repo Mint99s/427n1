@@ -240,22 +240,49 @@ class Game:
         
         # 移动
         other_tanks = list(self.level_manager.enemies)
-        moved = False
+        
+        # 收集所有按下的方向键（按优先级）
+        # 优先级：上 > 下 > 左 > 右（或者让最新的按键生效）
+        # 这里我们使用：检查所有方向键，让玩家可以转向即使不能移动
+        
+        # 注意：我们不使用 elif，而是检查所有方向键
+        # 但坦克一次只能朝一个方向移动，所以我们需要决定哪个方向优先
+        
+        # 方案：如果只有一个方向键被按下，使用它
+        # 如果有多个方向键被按下，按上->右->下->左的优先级选择
+        
+        pressed_directions = []
         
         if keys[pygame.K_w] or keys[pygame.K_UP]:
-            if self.player.move(0, self.level_manager.walls, other_tanks):
-                moved = True
-        elif keys[pygame.K_s] or keys[pygame.K_DOWN]:
-            if self.player.move(2, self.level_manager.walls, other_tanks):
-                moved = True
-        elif keys[pygame.K_a] or keys[pygame.K_LEFT]:
-            if self.player.move(3, self.level_manager.walls, other_tanks):
-                moved = True
-        elif keys[pygame.K_d] or keys[pygame.K_RIGHT]:
-            if self.player.move(1, self.level_manager.walls, other_tanks):
-                moved = True
+            pressed_directions.append(0)  # 上
+        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+            pressed_directions.append(1)  # 右
+        if keys[pygame.K_s] or keys[pygame.K_DOWN]:
+            pressed_directions.append(2)  # 下
+        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+            pressed_directions.append(3)  # 左
         
-        # 射击
+        # 如果有方向键被按下
+        if pressed_directions:
+            # 选择第一个按下的方向（按优先级）
+            # 或者：如果当前方向在按下的方向中，继续朝当前方向
+            # 这样玩家可以在保持移动的同时尝试其他方向
+            
+            # 更好的方案：
+            # 1. 如果玩家当前方向在按下的方向中，继续朝当前方向
+            # 2. 否则，选择第一个按下的方向
+            
+            if self.player.direction in pressed_directions:
+                # 继续朝当前方向
+                self.player.move(self.player.direction, self.level_manager.walls, other_tanks)
+            else:
+                # 选择第一个按下的方向（转向新方向）
+                direction = pressed_directions[0]
+                self.player.move(direction, self.level_manager.walls, other_tanks)
+        
+        # 射击 - 使用独立的按键检测
+        # 注意：这里使用 pygame.key.get_pressed() 意味着按住射击键会持续射击
+        # 这是坦克大战的经典行为（受冷却时间限制）
         if keys[pygame.K_SPACE] or keys[pygame.K_j]:
             self.player.shoot(self.bullets, owner='player')
     
