@@ -57,6 +57,7 @@ class Game:
         self.selected_level = None
         
         # 游戏对象组
+        self.player_group = pygame.sprite.GroupSingle()  # 玩家精灵组（用于alive()检查）
         self.bullets = pygame.sprite.Group()
         self.enemy_bullets = pygame.sprite.Group()
         
@@ -120,6 +121,9 @@ class Game:
     
     def _spawn_player(self):
         """生成玩家坦克"""
+        # 清空之前的玩家
+        self.player_group.empty()
+        
         if hasattr(self.level_manager, 'player_spawn'):
             x, y = self.level_manager.player_spawn
         else:
@@ -128,6 +132,9 @@ class Game:
         
         self.player = Tank(x, y, self.player_tank_type, is_player=True)
         self.player.set_invincible(3000)  # 3秒无敌
+        
+        # 将玩家添加到精灵组（使alive()能正常工作
+        self.player_group.add(self.player)
     
     def handle_events(self):
         """处理游戏事件"""
